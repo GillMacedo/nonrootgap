@@ -33,7 +33,7 @@ Add `--format json` for machine-readable output and `-` to read the manifest fro
 
 ## Check each finding
 
-- **ERROR `non-numeric-user`:** the image's USER is a name (`nonroot`, `app:app`, even `root`). Fix with `securityContext.runAsUser: <UID>` in the manifest or values, or a numeric `USER <UID>:<GID>` in the Dockerfile. The fix names the UID when the Dockerfile creates the user with `useradd -u`, `adduser -u` or an `/etc/passwd` line; otherwise find the UID, for example in the base image's documentation, and don't invent one.
+- **ERROR `non-numeric-user`:** the image's USER is a name (`nonroot`, `app:app`, even `root`). Fix with `securityContext.runAsUser: <UID>` in the manifest or values, or a numeric `USER <UID>:<GID>` in the Dockerfile. The fix names the UID when the Dockerfile creates the user with `useradd -u`, `adduser -u`, `usermod -u` or an `/etc/passwd` line; otherwise find the UID, for example in the base image's documentation, and don't invent one.
 - **ERROR `image-runs-as-root`:** the image sets no USER (common with `FROM scratch` and many base images) or a UID of 0.
 - **ERROR `invalid-user-id`:** the UID is negative or above 2147483647.
 - **ERROR `run-as-user-zero`:** `runAsNonRoot: true` with `runAsUser: 0`. One of the two is wrong.
