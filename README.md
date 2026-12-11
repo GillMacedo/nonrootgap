@@ -27,6 +27,8 @@ Or run it with Go 1.22 or newer. It has no dependencies outside this repository:
     helm template api ./chart -n payments -f values-prod.yaml > rendered.yaml
     go run github.com/GillMacedo/nonrootgap/plugin/scripts@v0.1.0 --dockerfile ghcr.io/acme/api=Dockerfile rendered.yaml
 
+To run the same pair on every pull request, see the [GitHub Actions example](examples/github-actions/nonrootgap.yml).
+
 ## Example
 
 `examples/payments/broken.yaml` is a made-up payments service with two Dockerfiles. The API image ends with `USER app:app`, the worker image is `FROM scratch` with no `USER`, and the migration init container sets `runAsUser: 0`. The metrics sidecar's user is passed with `--image-user`, and the audit sidecar has no user information at all. `--fail-on never` keeps the exit code at 0 for this demo; without it, the run exits 1:
