@@ -1,0 +1,55 @@
+# A made-up payments service, as helm template would print it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-api
+  namespace: payments
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: payments-api
+  template:
+    metadata:
+      labels:
+        app: payments-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: migrate
+          image: ghcr.io/example/payments-api:1.4.0
+          args: ["migrate", "up"]
+      containers:
+        - name: api
+          image: ghcr.io/example/payments-api:1.4.0
+          ports:
+            - containerPort: 8080
+        - name: metrics-proxy
+          image: ghcr.io/example/metrics-proxy:0.9.2
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: payments-settle
+  namespace: payments
+spec:
+  schedule: "*/15 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+          containers:
+            - name: settle
+              image: ghcr.io/example/payments-worker:1.4.0
+              args: ["settle"]
+            - name: audit-log
+              image: registry.example.com/tools/audit-shipper:2.1

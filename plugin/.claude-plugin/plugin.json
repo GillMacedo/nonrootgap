@@ -1,0 +1,13 @@
+{
+  "name": "nonrootgap",
+  "version": "0.1.0",
+  "description": "Find Kubernetes containers that kubelet will refuse to start because of runAsNonRoot: images with a non-numeric USER such as nonroot or app, images with no USER that run as root, and runAsUser: 0. Reads rendered manifests plus each image's Dockerfile or image config, from files only.",
+  "author": {
+    "name": "Giulliano Macedo",
+    "url": "https://github.com/GillMacedo"
+  },
+  "homepage": "https://github.com/GillMacedo/nonrootgap",
+  "repository": "https://github.com/GillMacedo/nonrootgap",
+  "license": "MIT",
+  "keywords": ["kubernetes", "runasnonroot", "securitycontext", "dockerfile", "createcontainerconfigerror", "helm", "pod-security", "distroless", "go"]
+}

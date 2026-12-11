@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ssl-exporter
+  labels:
+    name: ssl-exporter
+spec:
+  selector:
+    matchLabels:
+      name: ssl-exporter
+  template:
+    metadata:
+      labels:
+        name: ssl-exporter
+    spec:
+      containers:
+        - name: ssl-exporter
+          image: docker.io/ribbybibby/ssl-exporter:2.4.1
+          ports:
+            - containerPort: 9219
+          securityContext:
+            runAsNonRoot: true

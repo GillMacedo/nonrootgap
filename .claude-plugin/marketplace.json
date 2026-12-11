@@ -1,0 +1,14 @@
+{
+  "name": "nonrootgap-marketplace",
+  "description": "Marketplace for nonrootgap, which predicts kubelet's runAsNonRoot refusals from rendered Kubernetes manifests and Dockerfiles or image configs.",
+  "owner": {
+    "name": "Giulliano Macedo"
+  },
+  "plugins": [
+    {
+      "name": "nonrootgap",
+      "source": "./plugin",
+      "description": "Find containers kubelet will refuse to start with 'image has non-numeric user', 'image will run as root' or 'runAsUser breaks non-root policy', before CreateContainerConfigError."
+    }
+  ]
+}
