@@ -1,0 +1,3 @@
+# image users for the desec chart, used by TestCutFiles
+ghcr.io/su541/cert-manager-desec-webhook=app
+# one line per image

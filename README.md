@@ -96,6 +96,7 @@ Add `--format json` for machine-readable output.
 - **`--dockerfile IMAGE=PATH`** or `IMAGE=PATH#STAGE` (repeatable): the Dockerfile that builds IMAGE, last stage or the named one. It follows `FROM` an earlier stage, `FROM scratch`, `ARG` and `ENV` values in `USER` and `FROM`, line continuations, `# escape=`, and heredocs. When the final stage has no `USER`, the user comes from the base image, which you pass with `--image-user` or `--image-config` for that base.
 - **`--image-config IMAGE=PATH`** (repeatable): the image's config as `docker inspect IMAGE`, `crane config IMAGE` or `skopeo inspect --config docker://IMAGE` prints it. This is what kubelet reads, so it's the most exact source.
 - **`--image-user IMAGE=USER`** (repeatable): the image's user as `docker inspect -f '{{.Config.User}}' IMAGE` prints it. `IMAGE=` means none.
+- **`--image-users FILE`** (repeatable): a file with one `IMAGE=USER` line per image, each used like an `--image-user` flag. Blank lines and `#` comment lines are ignored.
 - **`--build-arg NAME=VALUE`** (repeatable): values for `ARG`s without a default.
 
 IMAGE matches by repository (`nginx`, `docker.io/nginx` and `docker.io/library/nginx` are the same), or by tag or digest when the flag has one; a flag with a tag wins over one without.

@@ -85,6 +85,55 @@ type source struct {
 	isDf bool
 }
 
+// userFileLine is one IMAGE=USER line from an --image-users file.
+type userFileLine struct {
+	image, user string
+	text        string // the line as given, trimmed, for messages and reports
+}
+
+// readUserFile reads the IMAGE=USER lines of an --image-users file. Blank
+// lines and lines starting with # are skipped; a file without entries, a
+// line without IMAGE=USER, or a missing final newline is refused.
+func readUserFile(path string) ([]userFileLine, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, untrusted("--image-users: %v", err)
+	}
+	if !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
+		return nil, untrusted("image user file %s isn't text", path)
+	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return nil, untrusted("image user file %s has no IMAGE=USER lines", path)
+	}
+	if data[len(data)-1] != '\n' {
+		return nil, untrusted("image user file %s doesn't end with a newline, so it may be cut off (add a final line break if the file is complete)", path)
+	}
+	text := strings.ReplaceAll(string(data), "\r\n", "\n")
+	text = strings.TrimPrefix(text, "\ufeff")
+	var lines []userFileLine
+	for n, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok || strings.TrimSpace(k) == "" {
+			return nil, untrusted("image user file %s line %d: wants IMAGE=USER, got %q", path, n+1, line)
+		}
+		if strings.ContainsAny(k, " \t{}") {
+			return nil, untrusted("image user file %s line %d: %q isn't an image reference", path, n+1, k)
+		}
+		if strings.ContainsAny(v, " \t\n") {
+			return nil, untrusted("image user file %s line %d: a user can't contain spaces", path, n+1)
+		}
+		lines = append(lines, userFileLine{image: k, user: v, text: line})
+	}
+	if len(lines) == 0 {
+		return nil, untrusted("image user file %s has no IMAGE=USER lines", path)
+	}
+	return lines, nil
+}
+
 // parseImageFlag splits IMAGE=VALUE.
 func parseImageFlag(name, s string) (string, string, error) {
 	k, v, ok := strings.Cut(s, "=")

@@ -46,15 +46,18 @@ func cutCases(t *testing.T) []cutCase {
 			}
 			return append(args, real+"cert-manager/rendered.yaml")
 		}, false},
+		{"image users file", "tests/testdata/image-users.txt", 1, func(p string) []string {
+			return []string{"--image-users", p, real + "desec/rendered.yaml"}
+		}, true},
 	}
 }
 
-// TestCutFiles cuts manifests, Dockerfiles and image configs. A cut in the
-// middle of a line must always exit 2. A cut at a line break can leave a
-// valid, shorter file; then, for a file that has findings when whole, the
-// cut must never exit 0 under --fail-on unchecked: it either still finds
-// the problem, can't check the container, or refuses. Image configs are
-// JSON, so every cut must exit 2.
+// TestCutFiles cuts manifests, Dockerfiles, image configs and image user
+// files. A cut in the middle of a line must always exit 2. A cut at a line
+// break can leave a valid, shorter file; then, for a file that has findings
+// when whole, the cut must never exit 0 under --fail-on unchecked: it either
+// still finds the problem, can't check the container, or refuses. Image
+// configs are JSON, so every cut must exit 2.
 func TestCutFiles(t *testing.T) {
 	for _, tc := range cutCases(t) {
 		t.Run(tc.name, func(t *testing.T) {

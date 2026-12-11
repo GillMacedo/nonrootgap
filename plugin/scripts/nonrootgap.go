@@ -51,10 +51,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	ns := fs.String("namespace", "default", "namespace of objects that don't set one, for the report")
 	fs.StringVar(ns, "n", "default", "short for --namespace")
-	var dfs, cfgs, users, bargs listFlag
+	var dfs, cfgs, users, userFiles, bargs listFlag
 	fs.Var(&dfs, "dockerfile", "IMAGE=PATH or IMAGE=PATH#STAGE: the Dockerfile that builds IMAGE (repeatable)")
 	fs.Var(&cfgs, "image-config", "IMAGE=PATH: docker inspect, crane config or skopeo inspect --config output for IMAGE (repeatable)")
 	fs.Var(&users, "image-user", "IMAGE=USER: IMAGE's configured user, as docker inspect -f '{{.Config.User}}' prints it; empty means none (repeatable)")
+	fs.Var(&userFiles, "image-users", "FILE: IMAGE=USER lines, one per line, each used like --image-user; blank lines and # comments are ignored (repeatable)")
 	fs.Var(&bargs, "build-arg", "NAME=VALUE: a build argument the image is built with (repeatable)")
 	failOn := fs.String("fail-on", "error", "exit 1 on: error (findings), unchecked (findings or containers it couldn't check), or never")
 	format := fs.String("format", "text", "output format: text or json")
@@ -101,7 +102,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		fs.Usage()
 		return 2
 	}
-	rep, err := analyze(files, *ns, dfs, cfgs, users, bargs, stdin)
+	rep, err := analyze(files, *ns, dfs, cfgs, users, userFiles, bargs, stdin)
 	if err != nil {
 		fmt.Fprintf(stderr, "nonrootgap: can't trust the input, nothing was reported: %v\n", err)
 		return 2
@@ -124,7 +125,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func analyze(args []string, ns string, dfs, cfgs, users, bargs []string, stdin io.Reader) (*report, error) {
+func analyze(args []string, ns string, dfs, cfgs, users, userFiles, bargs []string, stdin io.Reader) (*report, error) {
 	c := &checker{bArgs: map[string]string{}, resolved: map[*source]imageUser{}}
 	for _, b := range bargs {
 		k, v, ok := strings.Cut(b, "=")
@@ -172,6 +173,16 @@ func analyze(args []string, ns string, dfs, cfgs, users, bargs []string, stdin i
 		}
 		c.sources = append(c.sources, &source{flag: "--image-user " + d, key: parseRef(k),
 			user: imageUser{known: true, user: v, source: "--image-user"}})
+	}
+	for _, path := range userFiles {
+		lines, err := readUserFile(path)
+		if err != nil {
+			return nil, err
+		}
+		for _, l := range lines {
+			c.sources = append(c.sources, &source{flag: "--image-users " + path + ": " + l.text, key: parseRef(l.image),
+				user: imageUser{known: true, user: l.user, source: "--image-users " + path}})
+		}
 	}
 
 	files, err := listFiles(args)
