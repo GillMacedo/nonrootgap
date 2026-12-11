@@ -14,6 +14,7 @@ nonrootgap applies kubelet's runAsNonRoot check (`verifyRunAsNonRoot`) offline. 
    - `--image-config IMAGE=FILE`: the built image's config, the most exact source. Get it with `docker inspect IMAGE > cfg.json`, `crane config IMAGE > cfg.json` or `skopeo inspect --config docker://IMAGE > cfg.json`. Ask the user before pulling images or calling a registry.
    - `--dockerfile IMAGE=PATH` or `IMAGE=PATH#STAGE`: the Dockerfile that builds the image (last stage, or `STAGE`). If its final stage has no `USER`, the user comes from the base image: add `--image-user BASE=USER` or `--image-config BASE=FILE` for that base. Add `--build-arg NAME=VALUE` when `USER` or `FROM` uses an ARG without a default.
    - `--image-user IMAGE=USER`: the value of `docker inspect -f '{{.Config.User}}' IMAGE`; `IMAGE=` means no user set.
+   - `--image-users FILE`: a file with one `IMAGE=USER` line per image, used when many images need a user. Blank lines and `#` comment lines are ignored; each line works like `--image-user`.
    IMAGE is matched by repository (`nginx` is `docker.io/library/nginx`), or by tag or digest when the flag has one. Never guess a user: an image you can't get a user for stays NOT CHECKED.
 
 ## Run it

@@ -48,6 +48,11 @@ var sides = []side{
 	{"image config", func(p string) []string {
 		return []string{"--image-config", "ghcr.io/su541/cert-manager-desec-webhook=" + p, real + "desec/rendered-runasuser.yaml", real + "desec/rendered.yaml"}
 	}},
+	{"image users file", func(p string) []string {
+		return []string{"--dockerfile", "ghcr.io/example/payments-api=examples/payments/api.Dockerfile",
+			"--dockerfile", "ghcr.io/example/payments-worker=examples/payments/worker.Dockerfile",
+			"--image-users", p, brokenFile}
+	}},
 }
 
 func refused(t *testing.T, args []string) {

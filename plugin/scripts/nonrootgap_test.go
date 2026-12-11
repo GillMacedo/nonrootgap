@@ -351,6 +351,54 @@ func TestFlagPrecedenceAndUnused(t *testing.T) {
 	}
 }
 
+func TestImageUsersFile(t *testing.T) {
+	m := pod("securityContext: {runAsNonRoot: true}", "")
+	write := func(data string) string {
+		t.Helper()
+		p := filepath.Join(t.TempDir(), "users")
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	// Lines are used like --image-user: blank lines, # comments and CRLF are fine.
+	p := write("# image users\r\n\r\n  example.com/app=app  \r\n")
+	if code, o, stderr := runIn(t, m, "--image-users", p); code != 1 || len(o.Findings) != 1 || o.Findings[0].Code != "non-numeric-user" {
+		t.Fatalf("file user: exit %d %+v %s", code, o.Findings, stderr)
+	}
+	if code, _, stderr := runIn(t, m, "--image-users", write("example.com/app=65532\n")); code != 0 || stderr != "" {
+		t.Fatalf("numeric user: exit %d %s", code, stderr)
+	}
+	if code, o, stderr := runIn(t, m, "--image-users", write("example.com/app=\n")); code != 1 || len(o.Findings) != 1 || o.Findings[0].Code != "image-runs-as-root" {
+		t.Fatalf("empty user: exit %d %+v %s", code, o.Findings, stderr)
+	}
+	for name, tc := range map[string]struct {
+		data string
+		args []string
+	}{
+		"no equals":        {data: "example.com/app\n"},
+		"no image":         {data: "=app\n"},
+		"no entries":       {data: "# example.com/app=app\n"},
+		"empty":            {data: ""},
+		"blank":            {data: "\n\n  \n"},
+		"no final newline": {data: "example.com/app=app"},
+		"image with space": {data: "exa mple.com/app=app\n"},
+		"user with space":  {data: "example.com/app=app users\n"},
+		"binary":           {data: "example.com/app=app\x00\n"},
+		"missing file":     {args: []string{"--image-users", filepath.Join(t.TempDir(), "no-such")}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			args := tc.args
+			if args == nil {
+				args = []string{"--image-users", write(tc.data)}
+			}
+			if code, _, stderr := runIn(t, m, args...); code != 2 || stderr == "" {
+				t.Fatalf("exit %d %s", code, stderr)
+			}
+		})
+	}
+}
+
 func TestImageConfigForms(t *testing.T) {
 	m := pod("securityContext: {runAsNonRoot: true}", "")
 	for name, tc := range map[string]struct {
