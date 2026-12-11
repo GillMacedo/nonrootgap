@@ -556,8 +556,8 @@ var passwdRe = regexp.MustCompile(`(?:^|[\s"'>])([a-z_][a-z0-9_.-]*):[^:\s]*:([0
 var groupRe = regexp.MustCompile(`(?:^|[\s"'>])([a-z_][a-z0-9_.-]*):[^:\s]*:([0-9]+):(?:[a-z_][a-z0-9_.,-]*)?(?:["'\s]|$)`)
 
 // uidHints finds the numeric UIDs that RUN lines give user names, from
-// useradd, adduser and lines written to /etc/passwd. They only feed the
-// suggested fix.
+// useradd, adduser, usermod and lines written to /etc/passwd. They only feed
+// the suggested fix.
 func (df *dockerfile) uidHints() (map[string]uidHint, map[string]string) {
 	hints := map[string]uidHint{}
 	groups := map[string]string{}
@@ -579,6 +579,13 @@ func (df *dockerfile) uidHints() (map[string]uidHint, map[string]string) {
 					if base == "groupadd" || base == "addgroup" {
 						if name, gid := groupAddArgs(words[k+1:]); name != "" && gid != "" {
 							groups[name] = gid
+						}
+						continue
+					}
+					if base == "usermod" {
+						// A later usermod -u changes the final UID.
+						if name, uid := userModArgs(words[k+1:]); name != "" && uid != "" {
+							hints[name] = uidHint{uid, "", in.line}
 						}
 						continue
 					}
@@ -642,6 +649,39 @@ func userAddArgs(cmd string, args []string) (name, uid, gid string) {
 		return "", "", ""
 	}
 	return name, uid, gid
+}
+
+// userModArgs reads the user name and --uid from usermod arguments
+// (shadow-utils).
+func userModArgs(args []string) (name, uid string) {
+	withValue := map[string]bool{"-c": true, "--comment": true, "-d": true, "--home": true, "-e": true, "--expiredate": true,
+		"-f": true, "--inactive": true, "-g": true, "--gid": true, "-G": true, "--groups": true, "-l": true, "--login": true,
+		"-p": true, "--password": true, "-s": true, "--shell": true, "-Z": true, "--selinux-user": true, "-P": true, "--prefix": true,
+		"-R": true, "--root": true, "--add-subuids": true, "--del-subuids": true, "--add-subgids": true, "--del-subgids": true}
+	var pos []string
+	for i := 0; i < len(args); i++ {
+		a := strings.Trim(args[i], `"'`)
+		switch {
+		case strings.HasPrefix(a, "--uid="):
+			uid = strings.TrimPrefix(a, "--uid=")
+		case a == "-u" || a == "--uid":
+			if i+1 < len(args) {
+				uid = strings.Trim(args[i+1], `"'`)
+				i++
+			}
+		case strings.HasPrefix(a, "-u") && len(a) > 2 && a[2] >= '0' && a[2] <= '9':
+			uid = a[2:]
+		case withValue[a]:
+			i++
+		case strings.HasPrefix(a, "-"):
+		default:
+			pos = append(pos, a)
+		}
+	}
+	if len(pos) == 0 || !isUint(uid) {
+		return "", ""
+	}
+	return pos[len(pos)-1], uid
 }
 
 // groupAddArgs reads the group name and GID from groupadd or addgroup

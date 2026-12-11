@@ -184,6 +184,10 @@ func TestUIDHints(t *testing.T) {
 		{"addgroup --gid 900 bot && adduser --disabled-password --gecos '' --uid 900 --gid 900 bot", "bot", "900", "900"},
 		{"echo 'ssl:*:100:100::/:/x' > /tmp/passwd", "ssl", "100", ""},
 		{"/usr/sbin/useradd -u 5 x", "x", "5", ""},
+		{"useradd -u 1000 app && usermod -u 10001 app", "app", "10001", ""},
+		{"useradd --uid=1000 svc && usermod --uid=901 svc", "svc", "901", ""},
+		{"useradd -u 1000 web && usermod -u1001 web", "web", "1001", ""},
+		{"/usr/sbin/usermod -u 700 bot", "bot", "700", ""},
 	} {
 		df := parseDF(t, "FROM alpine\nRUN "+tc.run+"\nUSER "+tc.user+"\n")
 		h, g := df.uidHints()
@@ -197,6 +201,15 @@ func TestUIDHints(t *testing.T) {
 	df := parseDF(t, "FROM alpine\nRUN useradd -m app\nUSER app\n")
 	if h, _ := df.uidHints(); len(h) != 0 {
 		t.Errorf("a user without -u got a hint: %+v", h)
+	}
+	// A usermod without -u leaves the useradd hint alone.
+	df = parseDF(t, "FROM alpine\nRUN useradd -u 42 x && usermod -aG wheel x\nUSER x\n")
+	if h, _ := df.uidHints(); h["x"].uid != "42" {
+		t.Errorf("usermod without -u changed the hint: %+v", h["x"])
+	}
+	df = parseDF(t, "FROM alpine\nRUN usermod -aG wheel y\nUSER y\n")
+	if h, _ := df.uidHints(); len(h) != 0 {
+		t.Errorf("usermod without -u gave a hint: %+v", h)
 	}
 }
 

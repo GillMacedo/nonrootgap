@@ -104,7 +104,7 @@ IMAGE matches by repository (`nginx`, `docker.io/nginx` and `docker.io/library/n
 
 | Code | kubelet's message | Meaning |
 |---|---|---|
-| `non-numeric-user` | container has runAsNonRoot and image has non-numeric user (NAME), cannot verify user is non-root | The image's USER is a name, such as `nonroot`, `app:app` or `root`. The fix names the UID when the Dockerfile creates the user with `useradd -u`, `adduser -u` or an `/etc/passwd` line |
+| `non-numeric-user` | container has runAsNonRoot and image has non-numeric user (NAME), cannot verify user is non-root | The image's USER is a name, such as `nonroot`, `app:app` or `root`. The fix names the UID when the Dockerfile creates the user with `useradd -u`, `adduser -u`, `usermod -u` or an `/etc/passwd` line |
 | `image-runs-as-root` | container has runAsNonRoot and image will run as root | The image sets no USER, or UID 0 |
 | `invalid-user-id` | container has runAsNonRoot and image has an invalid user id | The UID is negative or above 2147483647 |
 | `run-as-user-zero` | container's runAsUser breaks non-root policy | `runAsNonRoot: true` and `runAsUser: 0` on the same container |
